@@ -1,0 +1,42 @@
+name: Unpack assets
+
+# Unzips upload/assets-part*.zip into assets/ and commits the result.
+# Triggered only when the zip parts change, so the assets commit
+# itself does not retrigger the workflow.
+
+on:
+  push:
+    paths:
+      - "upload/assets-part*.zip"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  unpack:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Unzip asset parts into assets/
+        run: |
+          mkdir -p assets
+          for z in upload/assets-part*.zip; do
+            echo "Unpacking $z"
+            unzip -o "$z"
+          done
+          echo "Asset files now in repo:"
+          ls assets | wc -l
+
+      - name: Commit unpacked assets
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add assets
+          if git diff --cached --quiet; then
+            echo "No asset changes to commit."
+          else
+            git commit -m "Unpack Cortex XDR note images into assets/"
+            git push
+          fi
